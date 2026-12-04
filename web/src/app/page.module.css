@@ -1,0 +1,133 @@
+.home {
+  display: grid;
+  min-height: 100svh;
+  width: 100%;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 18% 10%, #cee5ff 0, transparent 48%),
+    radial-gradient(ellipse at 95% 90%, #d8eef0 0, transparent 45%),
+    #f4f7fc;
+}
+
+.card {
+  width: 100%;
+  max-width: 720px;
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 32px;
+  background: white;
+  box-shadow: 0 30px 80px -20px rgb(30 64 110 / 24%);
+}
+
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(44px, 8vw, 80px) 24px;
+  background:
+    radial-gradient(ellipse at 90% 10%, #185877 0, transparent 60%),
+    linear-gradient(145deg, #101f39, #142e53);
+  text-align: center;
+}
+
+.header::before,
+.header::after {
+  position: absolute;
+  z-index: -1;
+  right: -120px;
+  bottom: -260px;
+  width: 480px;
+  height: 480px;
+  border: 1px solid rgb(148 211 244 / 16%);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.header::after {
+  right: -86px;
+  bottom: -226px;
+  width: 412px;
+  height: 412px;
+}
+
+.title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.85rem, 5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+  word-break: keep-all;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 28px;
+}
+
+.action {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  word-break: keep-all;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.action:focus-visible {
+  outline: 3px solid #2274e1;
+  outline-offset: 4px;
+}
+
+.action span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.primary {
+  background: #1760cf;
+  color: white;
+  box-shadow: 0 4px 12px rgb(23 96 207 / 18%);
+}
+
+.primary:hover {
+  background: #114da9;
+}
+
+.secondary {
+  border-color: #dce5f0;
+  background: #f8faff;
+  color: #243c5e;
+}
+
+.secondary:hover {
+  border-color: #b4cbe6;
+  background: #edf3fc;
+}
+
+@media (max-width: 540px) {
+  .card {
+    border-radius: 24px;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
+}
