@@ -185,31 +185,6 @@ export async function getPermit(recordNo: string): Promise<PermitWithStaff | nul
   return toPermitWithStaff(data as PermitRow);
 }
 
-export type PermitStats = {
-  total: number;
-  reviewScheduled: number;
-  pendingSafety: number;
-  manualCount: number;
-};
-
-export async function getPermitStats(): Promise<PermitStats> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("permit_records")
-    .select("hearing_at, safety_check, source_type");
-
-  if (error || !data) {
-    return { total: 0, reviewScheduled: 0, pendingSafety: 0, manualCount: 0 };
-  }
-
-  return {
-    total: data.length,
-    reviewScheduled: data.filter((r) => r.hearing_at).length,
-    pendingSafety: data.filter((r) => r.safety_check === "대상").length,
-    manualCount: data.filter((r) => r.source_type === "manual").length,
-  };
-}
-
 // 민원인에게 결과가 전달된 상태. 나머지(접수·보완·심의 상정예정·발송예정 등)는 진행중.
 export const completedStatuses: ReadonlySet<PermitStatus> = new Set<PermitStatus>([
   "공문발송",

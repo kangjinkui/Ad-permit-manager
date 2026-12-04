@@ -3,7 +3,6 @@ import { signOut } from "@/app/login/actions";
 import type { Profile } from "@/lib/auth";
 
 const baseNavItems = [
-  { href: "/dashboard", label: "대시보드" },
   { href: "/permits", label: "허가/신고 목록" },
   { href: "/permits/new", label: "신규 등록" },
   { href: "/fees", label: "수수료 계산기" },

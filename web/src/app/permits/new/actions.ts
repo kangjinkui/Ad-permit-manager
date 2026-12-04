@@ -90,6 +90,5 @@ export async function createPermit(formData: FormData) {
   });
 
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
   redirect("/permits");
 }

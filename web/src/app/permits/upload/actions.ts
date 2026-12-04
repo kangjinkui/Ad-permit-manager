@@ -74,7 +74,6 @@ export async function bulkCreatePermits(rows: UploadRow[]) {
   }
 
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
 
   if (errors.length) {
     return { error: errors.join("\n") };

@@ -61,7 +61,7 @@ export async function requireAdmin(): Promise<Profile> {
   const profile = await requireActiveUser();
 
   if (profile.role !== "admin") {
-    redirect("/dashboard");
+    redirect("/permits");
   }
 
   return profile;

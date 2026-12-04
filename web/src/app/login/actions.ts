@@ -19,7 +19,7 @@ function buildLoginRedirect(params: {
 
   if (params.error) searchParams.set("error", params.error);
   if (params.email) searchParams.set("email", params.email);
-  if (params.next && params.next !== "/dashboard") {
+  if (params.next && params.next !== "/permits") {
     searchParams.set("next", params.next);
   }
 

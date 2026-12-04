@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { isServiceUnavailableError } from "./src/lib/auth-errors";
 import { hasSupabaseEnv } from "./src/lib/env";
 
-const staffProtectedPrefixes = ["/dashboard", "/permits", "/fees", "/notice-messages"];
+const staffProtectedPrefixes = ["/permits", "/fees", "/notice-messages"];
 const adminProtectedPrefixes = ["/admin"];
 const authPrefixes = ["/login", "/register"];
 
@@ -98,22 +98,22 @@ export async function middleware(request: NextRequest) {
     // admin 전용 경로: staff 차단
     if (isAdminProtected && role !== "admin") {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/permits";
       return NextResponse.redirect(url);
     }
 
-    // active 사용자가 로그인/가입 페이지 접근 → 대시보드로
+    // active 사용자가 로그인/가입 페이지 접근 → 허가/신고 목록으로
     if (isAuthPage && status === "active") {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/permits";
       url.searchParams.delete("next");
       return NextResponse.redirect(url);
     }
 
-    // active 사용자가 pending 페이지 접근 → 대시보드로
+    // active 사용자가 pending 페이지 접근 → 허가/신고 목록으로
     if (isPendingPage && status === "active") {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/permits";
       return NextResponse.redirect(url);
     }
   }
@@ -123,7 +123,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
     "/fees/:path*",
     "/notice-messages/:path*",
     "/permits/:path*",

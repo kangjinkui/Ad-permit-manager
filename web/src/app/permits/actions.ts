@@ -72,7 +72,6 @@ export async function bulkUpdatePermitStatus(permitIds: string[], newStatus: str
 
   revalidatePath("/permits");
   revalidatePath("/deliberation");
-  revalidatePath("/dashboard");
   return { error: failure, updated, skipped };
 }
 
@@ -107,6 +106,5 @@ export async function bulkDeletePermits(permitIds: string[]) {
   }
 
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
   return { error: null };
 }

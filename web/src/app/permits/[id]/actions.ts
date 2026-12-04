@@ -42,7 +42,6 @@ export async function updateStatus(formData: FormData) {
 
   revalidatePath(`/permits/${permitNo}`);
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
 }
 
 export async function updatePermit(formData: FormData) {
@@ -84,7 +83,6 @@ export async function updatePermit(formData: FormData) {
 
   revalidatePath(`/permits/${permitNo}`);
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
 }
 
 export async function updateNotes(formData: FormData) {
@@ -135,6 +133,5 @@ export async function deletePermit(formData: FormData) {
   }
 
   revalidatePath("/permits");
-  revalidatePath("/dashboard");
   redirect("/permits");
 }

@@ -19,8 +19,8 @@ export default function Home() {
           </h1>
         </header>
         <nav className={styles.actions} aria-label="시스템 메뉴">
-          <Link href="/dashboard" className={`${styles.action} ${styles.primary}`}>
-            대시보드 보기
+          <Link href="/permits" className={`${styles.action} ${styles.primary}`}>
+            허가/신고 목록 보기
             <span aria-hidden="true">→</span>
           </Link>
           <Link href="/login" className={`${styles.action} ${styles.secondary}`}>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getPermits, getStaffList, getStaffProgress, type PermitFilters } from "@/lib/permits";
 import { StaffProgressBoard } from "@/components/staff-progress-board";
 import { PermitsFilter } from "@/components/permits-filter";
@@ -39,6 +40,12 @@ export async function PermitsTable({ searchParams = {}, canDelete = false }: Pro
           <span className="rounded-full bg-slate-100 px-3 py-2 text-slate-700">
             총 {permits.length}건
           </span>
+          <Link
+            href="/permits/upload"
+            className="rounded-full border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50"
+          >
+            엑셀 일괄 업로드
+          </Link>
           <a
             href={exportHref}
             download

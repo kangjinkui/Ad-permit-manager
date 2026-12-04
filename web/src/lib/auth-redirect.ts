@@ -24,8 +24,8 @@ export function normalizeNextPath(value: FormDataEntryValue | string | null) {
   const nextPath = typeof value === "string" ? value : value?.toString();
 
   if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
-    return "/dashboard";
+    return "/permits";
   }
 
-  return nextPath;
+  return nextPath.replace(/^\/dashboard(?=$|[?#])/, "/permits");
 }

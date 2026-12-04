@@ -139,6 +139,5 @@ export async function applyFeeCalculationToPermit(
   revalidatePath("/fees");
   revalidatePath("/permits");
   revalidatePath(`/permits/${payload.permitRecordNo}`);
-  revalidatePath("/dashboard");
   return { error: null, success: true };
 }
