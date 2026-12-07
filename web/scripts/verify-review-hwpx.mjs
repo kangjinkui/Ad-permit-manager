@@ -64,7 +64,7 @@ async function verify() {
       "--noCheck", "--module", "commonjs", "--target", "es2022", "--resolveJsonModule", "--esModuleInterop",
       "--rootDir", ".", "--outDir", temporary, "src/lib/permit-review-hwpx.ts",
     ], { cwd: webDirectory, stdio: "inherit" });
-    const { calculateRenewalPeriods, getReviewDownloadError, getReviewFieldKeys, getSuggestedCheckValue, getUpperWallSizeBand, normalizeReviewDraft, selectReviewTemplate } =
+    const { calculateRenewalPeriods, getReviewChecks, getReviewDownloadError, getReviewFieldKeys, getSuggestedCheckValue, getUpperWallSizeBand, normalizeReviewDraft, selectReviewTemplate } =
       (await import(pathToFileURL(path.join(temporary, "src/lib/permit-review.js")))).default;
     const { generatePermitReviewHwpx } =
       (await import(pathToFileURL(path.join(temporary, "src/lib/permit-review-hwpx.js")))).default;
@@ -175,12 +175,22 @@ async function verify() {
         const { periodBeforeTo, periodAfterFrom, periodAfterTo, ...baseFields } = normalized.draft.fields;
         assert.ok(periodBeforeTo && periodAfterFrom && periodAfterTo);
         assert.match(getReviewDownloadError("T08", { ...normalized.draft.fields, wallPlacement: "상단" }), /건물 전체 층수, 표시 방향/);
+        const lowRiseSizeStandard = [
+          "○ 10층 이하 상단간판",
+          "- 가로로 표시 : 가로 건물폭 1/2이내,",
+          "  세로 4층 0.6M기준으로 1층 증가시 마다",
+          "  0.1M 씩 증가 최대 1.2m이내",
+          "- 세로로 표시 : 가로 4층 0.6M기준으로 1층 증가시",
+          "  마다 0.1M 씩 증가, 세로 건물폭 1/2이내",
+        ].join("\n");
         const topRules = [
-          ["4", "가로형", /10층 이하.*세로 최대 0\.6m/],
-          ["10", "가로형", /10층 이하.*건물 가로폭의 1\/2 이내 \/ 세로 최대 1\.2m/],
-          ["10", "세로형", /10층 이하.*가로 최대 1\.2m \/ 세로 건물 높이의 1\/2 이내, 최대 10m/],
-          ["11", "가로형", /11층 이상.*건물 가로폭의 1\/2 이내 \/ 세로 최대 3m/],
-          ["11", "세로형", /11층 이상.*가로 최대 2m \/ 세로 건물 높이의 1\/2 이내, 최대 10m/],
+          ["4", "가로형", lowRiseSizeStandard],
+          ["4", "세로형", lowRiseSizeStandard],
+          ["7", "가로형", lowRiseSizeStandard],
+          ["10", "가로형", lowRiseSizeStandard],
+          ["10", "세로형", lowRiseSizeStandard],
+          ["11", "가로형", "○ 11층 이상 상단간판 (가로형)\n가로 건물 가로폭의 1/2 이내 / 세로 최대 3m"],
+          ["11", "세로형", "○ 11층 이상 상단간판 (세로형)\n가로 최대 2m / 세로 건물 높이의 1/2 이내, 최대 10m\n상단은 최상층에서 시작, 하단은 4층 이상"],
         ];
         for (const [buildingFloors, orientation, expected] of topRules) {
           const top = normalizeReviewDraft({
@@ -192,11 +202,12 @@ async function verify() {
           }, kind, category);
           assert.equal(top.templateId, templateId);
           assert.equal(getReviewDownloadError(top.templateId, top.draft.fields), null);
+          assert.equal(getReviewChecks(top.templateId, top.draft.fields).find((check) => check.key === "row6").standardText, expected);
           const topPackage = await JSZip.loadAsync(await generatePermitReviewHwpx(top.templateId, top.draft, []));
           const topXml = await topPackage.file(sectionFile).async("string");
           assert.match(topXml, /벽면이용 상단간판 표시기간 연장/);
           const sizeStandard = tableCell(topXml, 1, 6, 1);
-          assert.match(sizeStandard, expected);
+          assert.ok(sizeStandard.includes(expected.replaceAll("\n", "<hp:lineBreak/>")), "규격 기준 문구와 줄바꿈 일치");
           assert.match(sizeStandard, alignedBullet);
           assert.doesNotMatch(sizeStandard, /가로 업소폭 80%/);
           assert.match(tableCell(topXml, 1, 3, 2), />옥상</);

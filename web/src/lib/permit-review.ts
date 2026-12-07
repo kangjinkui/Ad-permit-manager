@@ -97,13 +97,22 @@ function getUpperWallSizeStandard({ buildingFloors, orientation }: ReviewValues)
   const floors = Number(buildingFloors);
   if (floors < 4) return "○ 상단간판 표시 기준은 4층 이상 건물에 적용됩니다. 기존 허가 조건을 확인하세요.";
 
+  if (band === "10층 이하") {
+    return [
+      "○ 10층 이하 상단간판",
+      "- 가로로 표시 : 가로 건물폭 1/2이내,",
+      "  세로 4층 0.6M기준으로 1층 증가시 마다",
+      "  0.1M 씩 증가 최대 1.2m이내",
+      "- 세로로 표시 : 가로 4층 0.6M기준으로 1층 증가시",
+      "  마다 0.1M 씩 증가, 세로 건물폭 1/2이내",
+    ].join("\n");
+  }
+
   // 강남구 옥외광고물 설치 가이드 2026, 6–7쪽 벽면이용간판(상단간판).
-  const smallSignLimit = `${(floors + 2) / 10}m`;
   const horizontal = orientation === "가로형";
-  const isHighRise = band === "11층 이상";
-  const width = horizontal ? "건물 가로폭의 1/2 이내" : `최대 ${isHighRise ? "2m" : smallSignLimit}`;
+  const width = horizontal ? "건물 가로폭의 1/2 이내" : "최대 2m";
   const height = horizontal
-    ? `최대 ${isHighRise ? "3m" : smallSignLimit}`
+    ? "최대 3m"
     : "건물 높이의 1/2 이내, 최대 10m";
   return [
     `○ ${band} 상단간판 (${orientation})`,
