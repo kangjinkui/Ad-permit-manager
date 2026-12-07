@@ -40,7 +40,7 @@
                               },
                       "T02":  {
                                   "file":  "T02.hwpx",
-                                  "sha256":  "4fd7af3942a2ec78162d644b85bd05759aabfb711d05c57e358859cb0e8cfa72",
+                                  "sha256":  "db3443990a89eae70e0ed952fc1faa1ca04e3d99ed70f9a7a967c7738f39c33e",
                                   "checks":  [
                                                  {
                                                      "key":  "row1",
@@ -91,7 +91,7 @@
                               },
                       "T03":  {
                                   "file":  "T03.hwpx",
-                                  "sha256":  "92408ade28cc5b048e36e6cb1159dd00f0b81b983604caf87d482853743636a1",
+                                  "sha256":  "a03c4e9bb6fef177ad64503d0c854f273828d3632ca15f28429e4efab777ec8a",
                                   "checks":  [
                                                  {
                                                      "key":  "row1",

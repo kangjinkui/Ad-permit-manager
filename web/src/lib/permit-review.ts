@@ -5,6 +5,7 @@ export type ReviewTemplateId = keyof typeof manifest.templates;
 export const reviewTemplateVersion = manifest.version;
 export const reviewStatuses = ["적합", "부적합", "확인필요", "해당없음"] as const;
 export type ReviewStatus = (typeof reviewStatuses)[number];
+const defaultReviewOpinion = "서류검토 결과 옥외광고물 등 표시 허가 관련 규정에 적합함";
 
 type ReviewField = {
   label: string;
@@ -58,6 +59,11 @@ export type ReviewValues = Partial<Record<ReviewFieldKey, string>>;
 type ReviewCheck = { appliedValue: string; status: ReviewStatus };
 export type ReviewDraft = { fields: ReviewValues; checks: Record<string, ReviewCheck> };
 
+export function completeReviewOpinion(fields: ReviewValues): ReviewValues {
+  if (fields.reviewOpinion?.trim()) return fields;
+  return { ...fields, reviewOpinion: defaultReviewOpinion };
+}
+
 const numberFields = ["permitNumberLabel", "permitOrReportNo", "periodBeforeFrom", "periodBeforeTo"] as const;
 const renewalFields = [...numberFields, "periodAfterFrom", "periodAfterTo", "safetyResult", "safetyDate"] as const;
 const wallFields = ["floor", "signShape", "protrusionM", "windowObstruction"] as const;
@@ -88,6 +94,15 @@ export function getUpperWallSizeBand(floors: string | undefined): "10층 이하"
   return count <= 10 ? "10층 이하" : "11층 이상";
 }
 
+const highRiseUpperWallSizeStandard = [
+  "○ 11층 이상 상단간판 (가로형)",
+  "가로 건물 가로폭의 1/2 이내 / 세로 최대 3m",
+  "",
+  "○ 11층 이상 상단간판 (세로형)",
+  "- 가로 최대 2m이내, 건물높이의 1/2 이내로 최대 10m를 초과할 수 없다.",
+  "- 윗부분은 건물의 가장 높은 층에서 시작하여 아랫부분은 4층 이상이어야 한다.",
+].join("\n");
+
 function getUpperWallSizeStandard({ buildingFloors, orientation }: ReviewValues): string {
   const band = getUpperWallSizeBand(buildingFloors);
   if (!band || (orientation !== "가로형" && orientation !== "세로형")) {
@@ -108,24 +123,20 @@ function getUpperWallSizeStandard({ buildingFloors, orientation }: ReviewValues)
     ].join("\n");
   }
 
-  // 강남구 옥외광고물 설치 가이드 2026, 6–7쪽 벽면이용간판(상단간판).
-  const horizontal = orientation === "가로형";
-  const width = horizontal ? "건물 가로폭의 1/2 이내" : "최대 2m";
-  const height = horizontal
-    ? "최대 3m"
-    : "건물 높이의 1/2 이내, 최대 10m";
-  return [
-    `○ ${band} 상단간판 (${orientation})`,
-    `가로 ${width} / 세로 ${height}`,
-    ...(horizontal ? [] : ["상단은 최상층에서 시작, 하단은 4층 이상"]),
-  ].join("\n");
+  return highRiseUpperWallSizeStandard;
 }
 
 export function getReviewChecks(templateId: ReviewTemplateId, fields?: ReviewValues) {
   const checks = manifest.templates[templateId].checks;
-  if (templateId !== "T08" || fields?.wallPlacement !== "상단") return checks;
+  let standardText: string | undefined;
+  if (templateId === "T02" || templateId === "T03") {
+    standardText = highRiseUpperWallSizeStandard;
+  } else if (templateId === "T08" && fields?.wallPlacement === "상단") {
+    standardText = getUpperWallSizeStandard(fields);
+  }
+  if (!standardText) return checks;
   return checks.map((check) => check.key === "row6"
-    ? { ...check, standardText: getUpperWallSizeStandard(fields) }
+    ? { ...check, standardText }
     : check);
 }
 
@@ -171,7 +182,7 @@ export function createReviewDraft(permit: PermitWithStaff, reviewer: string): Re
   const specification = permit.signFaces?.map((face) => size(face.width, face.height)) ?? [];
 
   return {
-    fields: {
+    fields: completeReviewOpinion({
       applicant: permit.advertiser,
       installationAddress: faceValues("place", permit.place),
       displayText: faceValues("content", permit.content),
@@ -182,7 +193,7 @@ export function createReviewDraft(permit: PermitWithStaff, reviewer: string): Re
       lighting: faceValues("lighting", permit.lighting ?? ""),
       reviewOpinion: permit.reviewOpinion ?? "",
       reviewer,
-    },
+    }),
     checks: {},
   };
 }

@@ -88,6 +88,7 @@ function buildReplacements(templateId: ReviewTemplateId, draft: ReviewDraft, att
     const check = checks[key];
     const appliedValue = check?.appliedValue || getSuggestedCheckValue(templateId, key, fields);
     if (wallRenewal && key === "row6") replacements.wallRenewalSizeStandard = standardText;
+    if ((templateId === "T02" || templateId === "T03") && key === "row6") replacements.upperWallSizeStandard = standardText;
     if (wallRenewal && key === "row10") replacements.safetyStandard = standardText;
     if (templateId === "T07" && key === "row6") {
       const [firstValue, otherValues] = check?.appliedValue

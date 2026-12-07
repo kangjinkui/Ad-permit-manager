@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   calculateRenewalPeriods,
+  completeReviewOpinion,
   completeRenewalPeriods,
   getReviewChecks,
   getReviewFieldKeys,
@@ -69,12 +70,10 @@ function sanitizeInitialDraft(
   permitKind: string,
   permitCategory: string,
 ): { draft: ReviewDraft; changed: boolean } {
-  let fields =
-    permitKind === "벽면이용간판" &&
-    permitCategory === "연장" &&
-    !draft.fields.wallPlacement
-      ? { ...draft.fields, wallPlacement: "일반" as const }
-      : draft.fields;
+  let fields = completeReviewOpinion(draft.fields);
+  if (permitKind === "벽면이용간판" && permitCategory === "연장" && !fields.wallPlacement) {
+    fields = { ...fields, wallPlacement: "일반" };
+  }
   if (permitCategory === "연장") fields = completeRenewalPeriods(fields);
   const selectedTemplateId = selectReviewTemplate(
     permitKind,

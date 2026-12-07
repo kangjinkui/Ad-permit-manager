@@ -41,6 +41,15 @@ const draftFields = {
   reviewOpinion: "첫 문장 & <검토>\n둘째 문장",
 };
 
+const highRiseSizeStandard = [
+  "○ 11층 이상 상단간판 (가로형)",
+  "가로 건물 가로폭의 1/2 이내 / 세로 최대 3m",
+  "",
+  "○ 11층 이상 상단간판 (세로형)",
+  "- 가로 최대 2m이내, 건물높이의 1/2 이내로 최대 10m를 초과할 수 없다.",
+  "- 윗부분은 건물의 가장 높은 층에서 시작하여 아랫부분은 4층 이상이어야 한다.",
+].join("\n");
+
 function structuralTags(xml) {
   return xml.match(/<\/?hp:(?:tbl|tr|tc|cellAddr|cellSpan|cellSz|p|run|secPr)\b[^>]*>/g);
 }
@@ -64,7 +73,7 @@ async function verify() {
       "--noCheck", "--module", "commonjs", "--target", "es2022", "--resolveJsonModule", "--esModuleInterop",
       "--rootDir", ".", "--outDir", temporary, "src/lib/permit-review-hwpx.ts",
     ], { cwd: webDirectory, stdio: "inherit" });
-    const { calculateRenewalPeriods, getReviewChecks, getReviewDownloadError, getReviewFieldKeys, getSuggestedCheckValue, getUpperWallSizeBand, normalizeReviewDraft, selectReviewTemplate } =
+    const { calculateRenewalPeriods, completeReviewOpinion, createReviewDraft, getReviewChecks, getReviewDownloadError, getReviewFieldKeys, getSuggestedCheckValue, getUpperWallSizeBand, normalizeReviewDraft, selectReviewTemplate } =
       (await import(pathToFileURL(path.join(temporary, "src/lib/permit-review.js")))).default;
     const { generatePermitReviewHwpx } =
       (await import(pathToFileURL(path.join(temporary, "src/lib/permit-review-hwpx.js")))).default;
@@ -93,6 +102,20 @@ async function verify() {
     assert.equal(getUpperWallSizeBand("11"), "11층 이상");
     assert.equal(getUpperWallSizeBand("10.5"), null);
     assert.equal(getUpperWallSizeBand(undefined), null);
+    const standardOpinion = "서류검토 결과 옥외광고물 등 표시 허가 관련 규정에 적합함";
+    const permit = {
+      advertiser: "검증 업체", place: "검증 장소", content: "검증 표시내용",
+      quantity: 1, width: 1, height: 1, lighting: null, signFaces: null,
+    };
+    for (const reviewOpinion of [null, "", "   "]) {
+      assert.equal(createReviewDraft({ ...permit, reviewOpinion }, "검증 작성자").fields.reviewOpinion, standardOpinion);
+    }
+    for (const fields of [{}, { reviewOpinion: "" }, { reviewOpinion: "   " }]) {
+      assert.equal(completeReviewOpinion(fields).reviewOpinion, standardOpinion);
+    }
+    const customFields = { reviewOpinion: "별도 보완 필요" };
+    assert.equal(completeReviewOpinion(customFields), customFields);
+    assert.equal(createReviewDraft({ ...permit, ...customFields }, "검증 작성자").fields.reviewOpinion, customFields.reviewOpinion);
 
     for (const [caseIndex, [templateId, [kind, category, selectorFields]]] of Object.entries(fixtures).entries()) {
       const checks = {
@@ -129,6 +152,13 @@ async function verify() {
       for (const value of [">적합<", ">부적합<", ">확인필요<", ">해당없음<", "작성자 검증 작성자", "새 표시 &amp; &lt;한글&gt;", "첫 문장 &amp; &lt;검토&gt;<hp:lineBreak/>둘째 문장"]) {
         assert.ok(xml.includes(value), `${templateId} missing ${value}`);
       }
+      const defaultDraft = {
+        ...normalized.draft,
+        fields: completeReviewOpinion({ ...normalized.draft.fields, reviewOpinion: "" }),
+      };
+      const defaultDocument = await JSZip.loadAsync(await generatePermitReviewHwpx(templateId, defaultDraft, []));
+      const defaultXml = await defaultDocument.file(sectionFile).async("string");
+      assert.ok(defaultXml.includes(standardOpinion), `${templateId} missing default review opinion`);
       if (category === "내용변경") {
         assert.match(xml, /첨부\s*목록/);
         assert.match(xml, /1\. 검증&amp;사진\.png/);
@@ -137,6 +167,12 @@ async function verify() {
       }
       assert.doesNotMatch(xml, /검증 근거|업소 가로폭 99m/);
       if (templateId === "T01") assert.match(xml, /이전 표시/);
+      if (templateId === "T02" || templateId === "T03") {
+        assert.equal(getReviewChecks(templateId, normalized.draft.fields).find((check) => check.key === "row6").standardText, highRiseSizeStandard);
+        const sizeStandard = tableCell(xml, 1, 6, 1);
+        assert.ok(sizeStandard.includes(highRiseSizeStandard.replaceAll("\n", "<hp:lineBreak/>")), `${templateId} 규격 기준 문구와 줄바꿈 일치`);
+        assert.doesNotMatch(sizeStandard, /11층 이상 건물상단\(가로로 표시할 경우\)/);
+      }
       if (templateId === "T07") {
         assert.match(xml, /5\.6 × 7\.8<hp:lineBreak\/>9\.1 × 2\.3/);
         for (const faceCount of [1, 2]) {
@@ -189,8 +225,9 @@ async function verify() {
           ["7", "가로형", lowRiseSizeStandard],
           ["10", "가로형", lowRiseSizeStandard],
           ["10", "세로형", lowRiseSizeStandard],
-          ["11", "가로형", "○ 11층 이상 상단간판 (가로형)\n가로 건물 가로폭의 1/2 이내 / 세로 최대 3m"],
-          ["11", "세로형", "○ 11층 이상 상단간판 (세로형)\n가로 최대 2m / 세로 건물 높이의 1/2 이내, 최대 10m\n상단은 최상층에서 시작, 하단은 4층 이상"],
+          ["11", "가로형", highRiseSizeStandard],
+          ["11", "세로형", highRiseSizeStandard],
+          ["17", "세로형", highRiseSizeStandard],
         ];
         for (const [buildingFloors, orientation, expected] of topRules) {
           const top = normalizeReviewDraft({

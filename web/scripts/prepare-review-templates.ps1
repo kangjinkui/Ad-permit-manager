@@ -442,11 +442,14 @@ try {
         $lineLayout = $firstParagraph.SelectSingleNode("./hp:linesegarray", $namespaces)
         if ($null -ne $lineLayout) { $firstParagraph.RemoveChild($lineLayout) | Out-Null }
       }
-      if ($definition.id -eq "T08" -and $rowIndex -eq 6) {
-        $standardText = (@($standardCell.SelectNodes("./hp:subList/hp:p", $namespaces) | ForEach-Object {
-          Get-NormalizedText $_.InnerText
-        }) -join "`n")
-        Set-NodeToken $standardCell $namespaces "wallRenewalSizeStandard" -CompactCell
+      if ($rowIndex -eq 6 -and $definition.id -in @("T02", "T03", "T08")) {
+        if ($definition.id -eq "T08") {
+          $standardText = (@($standardCell.SelectNodes("./hp:subList/hp:p", $namespaces) | ForEach-Object {
+            Get-NormalizedText $_.InnerText
+          }) -join "`n")
+        }
+        $sizeStandardToken = if ($definition.id -eq "T08") { "wallRenewalSizeStandard" } else { "upperWallSizeStandard" }
+        Set-NodeToken $standardCell $namespaces $sizeStandardToken -CompactCell
         $firstText = $standardCell.SelectSingleNode("./hp:subList/hp:p[1]/hp:run[1]/hp:t", $namespaces)
         $firstText.InnerText = " " + $firstText.InnerText
       }
