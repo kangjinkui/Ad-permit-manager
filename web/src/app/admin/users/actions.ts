@@ -26,6 +26,7 @@ export async function approveUser(userId: string) {
     .eq("id", userId);
 
   revalidatePath("/admin/users");
+  revalidatePath("/permits");
 }
 
 export async function rejectUser(userId: string) {
@@ -38,4 +39,5 @@ export async function rejectUser(userId: string) {
     .eq("id", userId);
 
   revalidatePath("/admin/users");
+  revalidatePath("/permits");
 }

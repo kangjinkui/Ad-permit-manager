@@ -22,6 +22,7 @@ export function StaffProgressBoard({ progress, activeStaffName }: Props) {
         </p>
       </div>
       <p className="mt-1 text-xs text-slate-500">
+        활성 사용자와 담당자 미지정 건을 집계합니다.
         공문발송 · 이메일 발송완료 · 직접방문수령은 처리완료, 그 외 상태는 진행중으로 집계합니다.
         카드를 누르면 해당 담당자 건만 표시됩니다. 엑셀로 일괄 등록한 건은 실제 담당자를 알 수 없어
         집계에서 제외합니다.

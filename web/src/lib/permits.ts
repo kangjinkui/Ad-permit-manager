@@ -208,19 +208,25 @@ export type StaffProgress = {
   inProgressByStatus: { status: string; count: number }[];
 };
 
+type StaffProgressProfile = { name: string; status: string };
+type StaffProgressRow = Pick<PermitRow, "status" | "source_type"> & {
+  profiles: StaffProgressProfile | StaffProgressProfile[] | null;
+};
+
 export async function getStaffProgress(): Promise<StaffProgress[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("permit_records")
-    .select("status, source_type, profiles!created_by(name)");
+    .select("status, source_type, profiles!created_by(name,status)");
 
   if (error || !data) return [];
 
   const byStaff = new Map<string, { completed: number; inProgress: Map<string, number> }>();
-  for (const row of data as Pick<PermitRow, "status" | "source_type" | "profiles">[]) {
+  for (const row of data as StaffProgressRow[]) {
     // 엑셀 업로드 건은 created_by가 업로드한 사람이라 실제 담당자를 알 수 없으므로 집계에서 뺀다.
     if (row.source_type === "excel") continue;
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    if (profile && profile.status !== "active") continue;
     const staffName = profile?.name ?? UNASSIGNED_GROUP_NAME;
     const entry = byStaff.get(staffName) ?? { completed: 0, inProgress: new Map<string, number>() };
     const status = row.status.trim() || "(상태 없음)";
