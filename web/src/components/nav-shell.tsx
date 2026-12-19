@@ -89,6 +89,15 @@ export function NavShell({
         >
           광고물 해설집 ↗
         </a>
+        <a
+          href="https://pandori-staff-manual.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-2xl px-4 py-3 text-base font-semibold transition"
+          style={{ color: "#ffffff", background: "rgba(255, 255, 255, 0.12)" }}
+        >
+          판돌이 직원 매뉴얼 ↗
+        </a>
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
