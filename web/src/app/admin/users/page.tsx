@@ -1,8 +1,9 @@
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { approveUser, rejectUser, updateUserTitle } from "./actions";
+import { updateUserTitle } from "./actions";
+import { UserAccountActions } from "./user-account-actions";
 
-type StatusFilter = "all" | "pending" | "active" | "rejected";
+type StatusFilter = "all" | "pending" | "active" | "rejected" | "archived";
 
 type UsersPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -11,7 +12,7 @@ type UsersPageProps = {
 const statusLabels: Record<string, string> = {
   pending: "대기",
   active: "활성",
-  rejected: "거절",
+  rejected: "비활성/거절",
 };
 
 const roleLabels: Record<string, string> = {
@@ -20,7 +21,7 @@ const roleLabels: Record<string, string> = {
 };
 
 export default async function UsersPage({ searchParams }: UsersPageProps) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const params = (await searchParams) ?? {};
   const filterRaw = Array.isArray(params.status)
@@ -29,27 +30,32 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
   const filter: StatusFilter =
     filterRaw === "pending" ||
     filterRaw === "active" ||
-    filterRaw === "rejected"
+    filterRaw === "rejected" ||
+    filterRaw === "archived"
       ? filterRaw
       : "all";
 
   const supabase = await createClient();
   let query = supabase
     .from("profiles")
-    .select("id, name, email, role, status, department, title, created_at")
+    .select("id, name, email, role, status, title, created_at, archived_at")
     .order("created_at", { ascending: false });
 
-  if (filter !== "all") {
-    query = query.eq("status", filter);
+  if (filter === "archived") {
+    query = query.not("archived_at", "is", null);
+  } else {
+    query = query.is("archived_at", null);
+    if (filter !== "all") query = query.eq("status", filter);
   }
 
-  const { data: users } = await query;
+  const { data: users, error } = await query;
 
   const filterTabs: { value: StatusFilter; label: string }[] = [
     { value: "all", label: "전체" },
     { value: "pending", label: "승인 대기" },
     { value: "active", label: "활성" },
-    { value: "rejected", label: "거절됨" },
+    { value: "rejected", label: "비활성/거절" },
+    { value: "archived", label: "보관함" },
   ];
 
   return (
@@ -59,12 +65,12 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           사용자 관리
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          가입 요청을 승인하거나 거절하는 사용자 관리 전용 화면입니다.
+          계정 승인, 관리자 권한 변경, 보관 및 복원을 관리합니다.
         </p>
       </div>
 
       {/* 필터 탭 */}
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         {filterTabs.map((tab) => (
           <a
             key={tab.value}
@@ -73,6 +79,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                 ? "/admin/users"
                 : `/admin/users?status=${tab.value}`
             }
+            aria-current={filter === tab.value ? "page" : undefined}
             className={[
               "rounded-2xl px-4 py-2 text-sm font-medium transition",
               filter === tab.value
@@ -85,8 +92,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         ))}
       </div>
 
+      {filter === "archived" ? (
+        <p className="mb-4 text-sm text-slate-600">
+          보관된 계정은 비활성 상태로 복원한 뒤 재승인할 수 있습니다.
+        </p>
+      ) : null}
       {/* 사용자 테이블 */}
-      <div className="panel overflow-hidden p-0">
+      <div className="panel overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead className="border-b border-slate-100 bg-slate-50">
             <tr>
@@ -114,7 +126,15 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {!users || users.length === 0 ? (
+            {error ? (
+              <tr>
+                <td colSpan={7} role="alert" className="px-5 py-8 text-center text-rose-700">
+                  {error.code === "42703" || error.code === "PGRST204"
+                    ? "사용자 관리 DB 업데이트가 필요합니다. 14_migration_user_management.sql을 적용해 주세요."
+                    : "사용자 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요."}
+                </td>
+              </tr>
+            ) : !users || users.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
@@ -171,76 +191,30 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                     <span
                       className={[
                         "inline-block rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        user.status === "active"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : user.status === "pending"
-                            ? "bg-amber-100 text-amber-700"
-                            : "bg-rose-100 text-rose-700",
+                        user.archived_at
+                          ? "bg-slate-200 text-slate-600"
+                          : user.status === "active"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : user.status === "pending"
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-rose-100 text-rose-700",
                       ].join(" ")}
                     >
-                      {statusLabels[user.status] ?? user.status}
+                      {user.archived_at ? "보관됨" : statusLabels[user.status] ?? user.status}
                     </span>
                   </td>
                   <td className="px-5 py-4 text-slate-500">
                     {new Date(user.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                   </td>
                   <td className="px-5 py-4">
-                    <div className="flex flex-wrap gap-2">
-                      {user.status === "pending" && (
-                        <>
-                          <form
-                            action={approveUser.bind(null, user.id)}
-                            className="inline"
-                          >
-                            <button
-                              type="submit"
-                              className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-                            >
-                              승인
-                            </button>
-                          </form>
-                          <form
-                            action={rejectUser.bind(null, user.id)}
-                            className="inline"
-                          >
-                            <button
-                              type="submit"
-                              className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
-                            >
-                              거절
-                            </button>
-                          </form>
-                        </>
-                      )}
-                      {user.status === "active" && (
-                        <>
-                          <form
-                            action={rejectUser.bind(null, user.id)}
-                            className="inline"
-                          >
-                            <button
-                              type="submit"
-                              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
-                            >
-                              비활성화
-                            </button>
-                          </form>
-                        </>
-                      )}
-                      {user.status === "rejected" && (
-                        <form
-                          action={approveUser.bind(null, user.id)}
-                          className="inline"
-                        >
-                          <button
-                            type="submit"
-                            className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-                          >
-                            재승인
-                          </button>
-                        </form>
-                      )}
-                    </div>
+                    <UserAccountActions
+                      userId={user.id}
+                      name={user.name}
+                      status={user.status}
+                      role={user.role}
+                      archived={Boolean(user.archived_at)}
+                      isSelf={user.id === admin.id}
+                    />
                   </td>
                 </tr>
               ))
